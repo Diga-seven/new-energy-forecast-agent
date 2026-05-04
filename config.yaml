@@ -1,0 +1,87 @@
+# 新能源场站功率预测与主动调度优化 Agent 配置
+
+project:
+  name: "NewEnergyForecastAgent"
+  version: "1.0.0"
+  description: "基于多Agent协作与长链推理的新能源场站功率预测与调度优化系统"
+
+# 场站配置
+station:
+  name: "某200MW风光互补示范场站"
+  wind_capacity_mw: 120      # 风电装机容量
+  solar_capacity_mw: 80      # 光伏装机容量
+  latitude: 39.5             # 纬度
+  longitude: 116.2           # 经度
+  timezone: "Asia/Shanghai"
+
+# 数据配置
+data:
+  sample_data_path: "data/sample_data.json"
+  nwp_resolution_km: 3       # 数值天气预报分辨率
+  forecast_horizon_steps: 96 # 超短期预测步数（15分钟级，24小时）
+  time_step_minutes: 15
+
+# 模型配置
+models:
+  # 物理模型参数
+  physical:
+    air_density: 1.225         # kg/m3
+    cut_in_wind_speed: 3.0     # m/s
+    rated_wind_speed: 12.0     # m/s
+    cut_out_wind_speed: 25.0   # m/s
+    turbine_efficiency: 0.35
+    panel_efficiency: 0.21
+    temperature_coeff: -0.004   # /℃
+  
+  # 数据驱动模型参数
+  data_driven:
+    ensemble_weights:
+      xgboost: 0.4
+      lstm: 0.35
+      physical: 0.25
+    confidence_level: 0.95
+
+# 调度配置
+dispatch:
+  grid_limit_mw: 200         # 并网限额
+  min_spinning_reserve_mw: 30 # 最小旋转备用
+  ramp_rate_mw_per_min: 5    # 场站最大升降速率
+  electricity_price_yuan_per_mwh: 350  # 上网电价
+  curtailment_penalty_yuan_per_mwh: 150 # 弃电惩罚成本
+
+# LLM配置
+llm:
+  provider: "openai"         # 可选: openai, mock
+  model: "gpt-4o"
+  api_key: ""                # 留空则使用Mock模式（模拟推理过程）
+  base_url: "https://api.openai.com/v1"
+  temperature: 0.2
+  max_tokens: 2000
+  timeout: 30
+
+# Agent配置
+agents:
+  weather:
+    enabled: true
+    nwp_sources: ["ECMWF", "GFS", "Local_Met_Tower"]
+  
+  forecast:
+    enabled: true
+    chain_of_thought_steps:
+      - "meteorological_feature_extraction"
+      - "spatiotemporal_correlation_modeling"
+      - "multi_model_ensemble_fusion"
+      - "prediction_interval_estimation"
+  
+  dispatch:
+    enabled: true
+    chain_of_thought_steps:
+      - "unit_commitment"
+      - "spinning_reserve_calculation"
+      - "power_flow_security_check"
+      - "economic_assessment"
+  
+  feedback:
+    enabled: true
+    max_history_hours: 72
+    retrain_threshold_rmse: 0.15
